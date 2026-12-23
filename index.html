@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Usta Döner">
+<meta name="theme-color" content="#4A2C26">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Usta Döner</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { position: fixed; inset: 0; overflow: hidden; background: #4A2C26; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #oyun { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+  #yukle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; background: #4A2C26; color: #FBF3DE; font: 600 17px/1.4 "Avenir Next", "Trebuchet MS", sans-serif; text-align: center; transition: opacity .4s; }
+  #yukle img { width: 132px; height: 132px; border-radius: 28px; }
+  #cubuk { width: 220px; height: 14px; border-radius: 7px; background: #2E1A16; overflow: hidden; }
+  #dolu { width: 0; height: 100%; border-radius: 7px; background: #F2A93B; transition: width .2s; }
+  #yazi { max-width: 300px; min-height: 3em; }
+</style>
+</head>
+<body>
+<canvas id="oyun" tabindex="-1"></canvas>
+<div id="yukle"><img src="icon.png" alt=""><div id="cubuk"><div id="dolu"></div></div><div id="yazi">Ocak yanıyor</div></div>
+<script>
+  // iPhone Safari writes every mip of an immutable sRGB ASTC texture into level 0 (icons vanish, ground goes dark) :
+  // give those textures plain per-level storage instead, which it handles correctly
+  (function () {
+    var P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype; if (!P) return;
+    var srgb = function (f) { return f >= 0x93D0 && f <= 0x93DD; }, store = P.texStorage2D, sub = P.compressedTexSubImage2D, own = new WeakMap();
+    P.texStorage2D = function (t, n, f, w, h) {
+      if (t !== this.TEXTURE_2D || !srgb(f)) return store.apply(this, arguments);
+      own.set(this.getParameter(this.TEXTURE_BINDING_2D), { w: w, h: h }); this.texParameteri(t, this.TEXTURE_MAX_LEVEL, n - 1);
+    };
+    P.compressedTexSubImage2D = function (t, l, x, y, w, h, f) {
+      if (t === this.TEXTURE_2D && srgb(f)) {
+        var o = own.get(this.getParameter(this.TEXTURE_BINDING_2D));
+        if (o && !x && !y && w === Math.max(1, o.w >> l) && h === Math.max(1, o.h >> l)) return this.compressedTexImage2D.apply(this, [t, l, f, w, h, 0].concat([].slice.call(arguments, 7)));
+      }
+      return sub.apply(this, arguments);
+    };
+  })();
+</script>
+<script>
+  // Safari (and every browser on an iPhone) loses most of each frame on two calls that are meant to help.
+  // invalidateFramebuffer : "you may forget this picture" ; Safari then wipes it with the processor next frame and waits for the chip to finish first.
+  // fenceSync / clientWaitSync : "are you done yet?" ; the question alone stops the game until all queued drawing is through. Here the answer is by age, three frames, which is always true by then.
+  (function () {
+    var G = window.WebGL2RenderingContext; if (!G || !/Apple/.test(navigator.vendor)) return; var P = G.prototype, no = 0;
+    P.invalidateFramebuffer = P.invalidateSubFramebuffer = function () {};
+    requestAnimationFrame(function t() { no++; requestAnimationFrame(t); });
+    P.fenceSync = function () { return { kare: no }; }; P.deleteSync = P.waitSync = function () {}; P.isSync = function (s) { return !!s; };
+    P.clientWaitSync = function (s) { return no - s.kare >= 3 ? 0x911A : 0x911B; };
+    P.getSyncParameter = function (s, a) { return a === 0x9114 ? (no - s.kare >= 3 ? 0x9119 : 0x9118) : a === 0x9112 ? 0x9116 : a === 0x9113 ? 0x9117 : 0; };
+  })();
+</script>
+<script>
+  var tuval = document.getElementById("oyun"), yukle = document.getElementById("yukle"), dolu = document.getElementById("dolu"), yazi = document.getElementById("yazi");
+  // a wide window (computer) keeps the phone shape
+  // on its side : a wide screen is filled ; a phone still held (or locked) upright gets the whole picture turned a quarter, so turning the phone is enough
+  var yan = false, donuk = false; try { yan = localStorage.ustaYan === "1"; } catch (e) { }
+  function sigdir() {
+    var w = innerWidth, h = innerHeight, s = tuval.style; donuk = yan && w < h;
+    if (donuk) { s.width = h + "px"; s.height = w + "px"; s.top = "50%"; s.transform = "translate(-50%,-50%) rotate(90deg)"; }
+    else { s.width = (yan ? Math.min(w, Math.round(h * 2.3)) : w > h * .75 ? Math.round(h * .5) : w) + "px"; s.height = s.top = s.transform = ""; }
+  }
+  window.ustaYon = function (y) { try { localStorage.ustaYan = y ? "1" : "0"; } catch (e) { } if (y !== yan) { yan = y; sigdir(); } };
+  sigdir(); addEventListener("resize", sigdir); addEventListener("orientationchange", function () { setTimeout(sigdir, 300); });
+  // while the picture is turned, a finger's place is turned back before the game reads it
+  (function () {
+    var kutu = tuval.getBoundingClientRect.bind(tuval);
+    tuval.getBoundingClientRect = function () { return donuk ? { left: 0, top: 0, x: 0, y: 0, width: innerHeight, height: innerWidth, right: innerHeight, bottom: innerWidth } : kutu(); };
+    [window.Touch, window.MouseEvent].forEach(function (T) {
+      if (!T) return; [["clientX", "clientY"], ["pageX", "pageY"]].forEach(function (a) {
+        var X = Object.getOwnPropertyDescriptor(T.prototype, a[0]), Y = Object.getOwnPropertyDescriptor(T.prototype, a[1]); if (!X || !Y || !X.get || !X.configurable) return;
+        Object.defineProperty(T.prototype, a[0], { configurable: true, enumerable: true, get: function () { return donuk ? Y.get.call(this) : X.get.call(this); } });
+        Object.defineProperty(T.prototype, a[1], { configurable: true, enumerable: true, get: function () { return donuk ? innerWidth - X.get.call(this) : Y.get.call(this); } });
+      });
+    });
+  })();
+  ["touchmove", "gesturestart", "contextmenu"].forEach(function (e) { document.addEventListener(e, function (o) { if (o.target.tagName !== "INPUT") o.preventDefault(); }, { passive: false }); });
+  function hata(m) { yukle.style.display = "flex"; yukle.style.opacity = 1; yazi.textContent = m; }
+  // address + #fps : how many frames really reach the screen, and the longest wait in the last second
+  if (/fps/.test(location.hash)) (function () {
+    var is = 0, enis = 0, RAF = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = function (f) { return RAF(function (t) { var b = performance.now(); f(t); b = performance.now() - b; is += b; if (b > enis) enis = b; }); };
+    var d = document.createElement("div"), n = 0, t0 = 0, p = 0, u = 0; d.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9;background:#2E1A16;color:#FBF3DE;font:600 15px/1 Menlo,monospace;padding:7px 9px;border-radius:8px;pointer-events:none"; document.body.appendChild(d);
+    RAF(function f(t) { if (p) u = Math.max(u, t - p); p = t; n++; if (!t0) t0 = t; if (t - t0 > 1000) { d.textContent = Math.round(n * 1000 / (t - t0)) + " fps, en uzun " + Math.round(u) + " ms, hesap " + (is / n).toFixed(1) + "/" + Math.round(enis); n = 0; u = 0; is = 0; enis = 0; t0 = t; } RAF(f); });
+  })();
+  // the files arrive still packed : unpack them on the way in, nothing is kept twice in memory
+  (function () {
+    var boy = {"Web.data.gz": 115687472, "Web.wasm.gz": 33150483}, al = window.fetch.bind(window);
+    window.fetch = function (u, o) {
+      return al(u, o).then(function (r) {
+        var ad = String(u && u.url || u).split("?")[0].split("/").pop(); if (!boy[ad] || r.status !== 200 || !r.body || r.headers.get("Content-Encoding") === "gzip") return r;
+        var b = new Headers(r.headers); b.delete("Content-Encoding"); b.set("Content-Length", boy[ad]); b.set("Content-Type", /wasm/.test(ad) ? "application/wasm" : "application/octet-stream");
+        var y = new Response(r.body.pipeThrough(new DecompressionStream("gzip")), { status: 200, headers: b }); Object.defineProperty(y, "url", { value: r.url }); return y;
+      });
+    };
+  })();
+  var s = document.createElement("script"); if (!window.DecompressionStream) { hata("Tarayıcın eski kalmış. Telefonunu güncelleyip yeniden dene."); throw 0; }
+  s.src = "Build/Web.loader.js";
+  s.onerror = function () { hata("Oyun indirilemedi. İnternet bağlantını kontrol edip sayfayı yenile."); };
+  s.onload = function () {
+    createUnityInstance(tuval, {
+      dataUrl: "Build/Web.data.gz",
+      frameworkUrl: "Build/Web.framework.js",
+      codeUrl: "Build/Web.wasm.gz",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Usta Games",
+      productName: "Usta Döner",
+      productVersion: "1.0.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      autoSyncPersistentDataPath: true,
+      showBanner: function (m, t) { console.log(t + ": " + m); if (t === "error") hata("Oyun açılamadı: " + String(m).slice(0, 160)); }
+    }, function (p) { dolu.style.width = Math.round(p * 100) + "%"; if (p > .89) yazi.textContent = "Tezgâh kuruluyor"; })
+    .then(function (u) { window.oyun = u; try { sessionStorage.removeItem("tekrar"); } catch (x) { } yukle.style.opacity = 0; setTimeout(function () { yukle.style.display = "none"; }, 450); })
+    .catch(function (e) {
+      // the page was opened while a new version was being copied : old and new files got mixed. Empty the file cache (never the save) and try once more
+      try { if (!sessionStorage.tekrar) { sessionStorage.tekrar = 1; var d = indexedDB.deleteDatabase("UnityCache"), git = function () { location.reload(); }; d.onsuccess = d.onerror = d.onblocked = git; return; } } catch (x) { }
+      hata("Oyun açılamadı: " + String(e).slice(0, 160)); });
+  };
+  document.body.appendChild(s);
+</script>
+</body>
+</html>

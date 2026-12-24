@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Usta Döner">
+<meta name="apple-mobile-web-app-title" content="Döner Ustası!">
 <meta name="theme-color" content="#4A2C26">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<title>Usta Döner</title>
+<title>Döner Ustası!</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { position: fixed; inset: 0; overflow: hidden; background: #4A2C26; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -90,7 +90,7 @@
   })();
   // the files arrive still packed : unpack them on the way in, nothing is kept twice in memory
   (function () {
-    var boy = {"Web.data.gz": 115690632, "Web.wasm.gz": 33154944}, al = window.fetch.bind(window);
+    var boy = {"Web.data.gz": 122481074, "Web.wasm.gz": 33138444}, al = window.fetch.bind(window);
     window.fetch = function (u, o) {
       return al(u, o).then(function (r) {
         var ad = String(u && u.url || u).split("?")[0].split("/").pop(); if (!boy[ad] || r.status !== 200 || !r.body || r.headers.get("Content-Encoding") === "gzip") return r;
@@ -109,9 +109,9 @@
       codeUrl: "Build/Web.wasm.gz",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Usta Games",
-      productName: "Usta Döner",
+      productName: "Döner Ustası!",
       productVersion: "1.0.0",
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3),
       autoSyncPersistentDataPath: true,
       showBanner: function (m, t) { console.log(t + ": " + m); if (t === "error") hata("Oyun açılamadı: " + String(m).slice(0, 160)); }
     }, function (p) { dolu.style.width = Math.round(p * 100) + "%"; if (p > .89) yazi.textContent = "Tezgâh kuruluyor"; })

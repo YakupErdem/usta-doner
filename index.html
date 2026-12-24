@@ -92,14 +92,46 @@
   ["touchmove", "gesturestart", "contextmenu"].forEach(function (e) { document.addEventListener(e, function (o) { if (o.target.tagName !== "INPUT") o.preventDefault(); }, { passive: false }); });
   function hata(m) { yukle.style.display = "flex"; yukle.style.opacity = 1; yazi.textContent = m; }
   // address + #fps : how many frames really reach the screen, and the longest wait in the last second
-  if (/fps/.test(location.hash)) (function () {
+  if (/^#fps/.test(location.hash)) (function () {
     var is = 0, enis = 0, RAF = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = function (f) { return RAF(function (t) { var b = performance.now(); f(t); b = performance.now() - b; is += b; if (b > enis) enis = b; }); };
     var d = document.createElement("div"), n = 0, t0 = 0, p = 0, u = 0; d.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:9;background:#2E1A16;color:#FBF3DE;font:600 15px/1 Menlo,monospace;padding:7px 9px;border-radius:8px;pointer-events:none"; document.body.appendChild(d);
     RAF(function f(t) { if (p) u = Math.max(u, t - p); p = t; n++; if (!t0) t0 = t; if (t - t0 > 1000) { d.textContent = Math.round(n * 1000 / (t - t0)) + " fps, en uzun " + Math.round(u) + " ms, hesap " + (is / n).toFixed(1) + "/" + Math.round(enis); n = 0; u = 0; is = 0; enis = 0; t0 = t; } RAF(f); });
   })();
+  // one-off move of the save from the computer's address to the public one. it only happens through the link with ?getir, and only after a yes
+  // public page asks -> old page (#tasi) reads its own save -> comes back with it behind the #, which never reaches any server
+  var YENI = "https://yakuperdem.github.io/usta-doner/", ESKI = "http://172.20.10.2:8080/";
+  function sor(m, evet, hayir, f) {
+    var k = document.createElement("div"); k.id = "sor"; k.style.cssText = "position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#4A2C26;color:#FBF3DE;font:600 19px/1.4 'Avenir Next','Trebuchet MS',sans-serif;text-align:center";
+    var p = document.createElement("div"); p.style.maxWidth = "320px"; p.textContent = m; k.appendChild(p);
+    [[evet, "#F2A93B", "#2E1A16", true], [hayir, "#2E1A16", "#FBF3DE", false]].forEach(function (a) { if (!a[0]) return; var b = document.createElement("button"); b.textContent = a[0]; b.style.cssText = "width:260px;padding:15px;border:0;border-radius:14px;font:inherit;background:" + a[1] + ";color:" + a[2]; b.onclick = function () { k.remove(); f(a[3]); }; k.appendChild(b); });
+    document.body.appendChild(k);
+  }
+  // the newest usta.json this address has stored
+  function kayitOku(f) {
+    var o; try { o = indexedDB.open("/idbfs"); } catch (e) { f(null); return; }
+    o.onupgradeneeded = function () { o.transaction.abort(); }; o.onerror = function (e) { e.preventDefault(); f(null); };
+    o.onsuccess = function () {
+      var db = o.result, en = null; if (!db.objectStoreNames.contains("FILE_DATA")) { db.close(); f(null); return; }
+      var c = db.transaction("FILE_DATA").objectStore("FILE_DATA").openCursor(); c.onerror = function () { db.close(); f(null); };
+      c.onsuccess = function () { var r = c.result; if (r) { if (/\/usta\.json$/.test(r.key) && r.value && r.value.contents && (!en || r.value.timestamp > en.timestamp)) en = r.value; r.continue(); return; } db.close(); f(en ? new Uint8Array(en.contents) : null); };
+    };
+  }
+  // the game asks for this once, before it loads its own save
+  window.ustaKayitAl = function () {
+    var m = /^#kayit=([\w-]+)$/.exec(location.hash), t = 0; if (!m) return "";
+    try { t = +localStorage.ustaGetir || 0; localStorage.removeItem("ustaGetir"); history.replaceState(null, "", location.pathname); if (Date.now() - t > 36e5) return ""; /* nobody said yes here */
+      var b = atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); var y = new TextDecoder().decode(a), d = JSON.parse(y); return d.ver === 2 && d.lv && d.lv.length ? y : ""; } catch (e) { return ""; }
+  };
+  if (location.href.indexOf(YENI) === 0 && /[?&]getir/.test(location.search)) sor(Y("Bilgisayardaki oyunda bıraktığın ilerleme buraya gelsin mi? Bu linkte ilerlemen varsa yerine geçer.", "Bring your progress over from the computer's version? It replaces any progress on this link."), Y("Evet, getir", "Yes, bring it"), Y("Hayır", "No"), function (e) {
+    if (!e) { history.replaceState(null, "", location.pathname); return; } try { localStorage.ustaGetir = Date.now(); } catch (x) { } location.href = ESKI + "#tasi";
+  });
+  if (location.protocol === "http:" && location.hash === "#tasi") kayitOku(function (a) {
+    if (!a) { sor(Y("Bu tarayıcıda eski kayıt bulunamadı.", "No old save was found in this browser."), Y("Yeni oyuna dön", "Back to the new game"), null, function () { location.replace(YENI); }); return; }
+    var b = ""; for (var i = 0; i < a.length; i++) b += String.fromCharCode(a[i]); location.replace(YENI + "#kayit=" + btoa(b).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""));
+  });
   // the files arrive still packed : unpack them on the way in, nothing is kept twice in memory
   (function () {
-    var boy = {"Web.data.gz": 122585462, "Web.wasm.gz": 33208105}, al = window.fetch.bind(window);
+    var boy = {"Web.data.gz": 122580569, "Web.wasm.gz": 33210360}, al = window.fetch.bind(window);
     window.fetch = function (u, o) {
       return al(u, o).then(function (r) {
         var ad = String(u && u.url || u).split("?")[0].split("/").pop(); if (!boy[ad] || r.status !== 200 || !r.body || r.headers.get("Content-Encoding") === "gzip") return r;

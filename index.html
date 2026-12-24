@@ -23,7 +23,7 @@
 </head>
 <body>
 <canvas id="oyun" tabindex="-1"></canvas>
-<div id="yukle"><img src="icon.png" alt=""><div id="cubuk"><div id="dolu"></div></div><div id="yazi">Ocak yanıyor</div></div>
+<div id="yukle"><img src="icon.png" alt=""><div id="cubuk"><div id="dolu"></div></div><div id="yazi"></div></div>
 <script>
   // iPhone Safari writes every mip of an immutable sRGB ASTC texture into level 0 (icons vanish, ground goes dark) :
   // give those textures plain per-level storage instead, which it handles correctly
@@ -57,6 +57,15 @@
   })();
 </script>
 <script>
+  // Turkish or English : ?dil=en in the address, else what was chosen in the game, else the language of the device
+  var EN = (function () { var m = /[?&]dil=(en|tr)/.exec(location.search), k = null; try { k = localStorage.ustaDil; } catch (e) { } return (m ? m[1] : k || (/^tr/i.test(navigator.language || "") ? "tr" : "en")) === "en"; })();
+  function Y(tr, en) { return EN ? en : tr; }
+  document.documentElement.lang = Y("tr", "en"); document.getElementById("yazi").textContent = Y("Ocak yanıyor", "Lighting the grill");
+  // the game tells its language here. a dil= left in the address would undo the choice on the next visit
+  window.ustaDil = function (en) {
+    EN = en; document.documentElement.lang = Y("tr", "en"); try { localStorage.ustaDil = Y("tr", "en"); } catch (e) { }
+    try { var q = location.search.replace(/([?&])dil=(en|tr)(&|$)/, function (m, a, b, c) { return c ? a : ""; }); if (q !== location.search) history.replaceState(null, "", location.pathname + q + location.hash); } catch (e) { }
+  };
   var tuval = document.getElementById("oyun"), yukle = document.getElementById("yukle"), dolu = document.getElementById("dolu"), yazi = document.getElementById("yazi");
   // a wide window (computer) keeps the phone shape
   // on its side : a wide screen is filled ; a phone still held (or locked) upright gets the whole picture turned a quarter, so turning the phone is enough
@@ -90,7 +99,7 @@
   })();
   // the files arrive still packed : unpack them on the way in, nothing is kept twice in memory
   (function () {
-    var boy = {"Web.data.gz": 122481074, "Web.wasm.gz": 33138444}, al = window.fetch.bind(window);
+    var boy = {"Web.data.gz": 122585462, "Web.wasm.gz": 33208105}, al = window.fetch.bind(window);
     window.fetch = function (u, o) {
       return al(u, o).then(function (r) {
         var ad = String(u && u.url || u).split("?")[0].split("/").pop(); if (!boy[ad] || r.status !== 200 || !r.body || r.headers.get("Content-Encoding") === "gzip") return r;
@@ -99,9 +108,9 @@
       });
     };
   })();
-  var s = document.createElement("script"); if (!window.DecompressionStream) { hata("Tarayıcın eski kalmış. Telefonunu güncelleyip yeniden dene."); throw 0; }
+  var s = document.createElement("script"); if (!window.DecompressionStream) { hata(Y("Tarayıcın eski kalmış. Telefonunu güncelleyip yeniden dene.", "Your browser is too old. Update your phone and try again.")); throw 0; }
   s.src = "Build/Web.loader.js";
-  s.onerror = function () { hata("Oyun indirilemedi. İnternet bağlantını kontrol edip sayfayı yenile."); };
+  s.onerror = function () { hata(Y("Oyun indirilemedi. İnternet bağlantını kontrol edip sayfayı yenile.", "The game could not be downloaded. Check your internet connection and reload the page.")); };
   s.onload = function () {
     createUnityInstance(tuval, {
       dataUrl: "Build/Web.data.gz",
@@ -113,13 +122,13 @@
       productVersion: "1.0.0",
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 3),
       autoSyncPersistentDataPath: true,
-      showBanner: function (m, t) { console.log(t + ": " + m); if (t === "error") hata("Oyun açılamadı: " + String(m).slice(0, 160)); }
-    }, function (p) { dolu.style.width = Math.round(p * 100) + "%"; if (p > .89) yazi.textContent = "Tezgâh kuruluyor"; })
+      showBanner: function (m, t) { console.log(t + ": " + m); if (t === "error") hata(Y("Oyun açılamadı: ", "The game could not start: ") + String(m).slice(0, 160)); }
+    }, function (p) { dolu.style.width = Math.round(p * 100) + "%"; if (p > .89) yazi.textContent = Y("Tezgâh kuruluyor", "Setting up the shop"); })
     .then(function (u) { window.oyun = u; try { sessionStorage.removeItem("tekrar"); } catch (x) { } yukle.style.opacity = 0; setTimeout(function () { yukle.style.display = "none"; }, 450); })
     .catch(function (e) {
       // the page was opened while a new version was being copied : old and new files got mixed. Empty the file cache (never the save) and try once more
       try { if (!sessionStorage.tekrar) { sessionStorage.tekrar = 1; var d = indexedDB.deleteDatabase("UnityCache"), git = function () { location.reload(); }; d.onsuccess = d.onerror = d.onblocked = git; return; } } catch (x) { }
-      hata("Oyun açılamadı: " + String(e).slice(0, 160)); });
+      hata(Y("Oyun açılamadı: ", "The game could not start: ") + String(e).slice(0, 160)); });
   };
   document.body.appendChild(s);
 </script>

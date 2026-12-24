@@ -90,7 +90,7 @@
   })();
   // the files arrive still packed : unpack them on the way in, nothing is kept twice in memory
   (function () {
-    var boy = {"Web.data.gz": 115687472, "Web.wasm.gz": 33150483}, al = window.fetch.bind(window);
+    var boy = {"Web.data.gz": 115690632, "Web.wasm.gz": 33154944}, al = window.fetch.bind(window);
     window.fetch = function (u, o) {
       return al(u, o).then(function (r) {
         var ad = String(u && u.url || u).split("?")[0].split("/").pop(); if (!boy[ad] || r.status !== 200 || !r.body || r.headers.get("Content-Encoding") === "gzip") return r;

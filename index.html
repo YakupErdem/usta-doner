@@ -99,23 +99,31 @@
   })();
   // the files arrive still packed : unpack them on the way in, nothing is kept twice in memory
   (function () {
-    var boy = {"Web.data.gz": 122640016, "Web.wasm.gz": 33650632}, al = window.fetch.bind(window);
+    var boy = {"Web.data.gz": 90297275, "Web.wasm.gz": 34615410}, parca = {"Web.data.gz": 2, "Web.wasm.gz": 1}, al = window.fetch.bind(window);
     window.fetch = function (u, o) {
-      return al(u, o).then(function (r) {
-        var ad = String(u && u.url || u).split("?")[0].split("/").pop(); if (!boy[ad] || r.status !== 200 || !r.body || r.headers.get("Content-Encoding") === "gzip") return r;
+      var a = String(u && u.url || u).split("?"), ad = a[0].split("/").pop(), n = parca[ad]; if (!n) return al(u, o);
+      var yer = function (i) { return a[0] + "." + i + (a[1] ? "?" + a[1] : ""); };
+      // a piece that does not arrive is asked for again, twice, before the player sees an error
+      var iste = function (i, kez) { return al(yer(i)).then(function (r) { if (r.status !== 200 || !r.body) throw new Error(ad + "." + i + " " + r.status); return r; }).catch(function (e) { if (kez > 1) throw e; return new Promise(function (t) { setTimeout(t, 900); }).then(function () { return iste(i, kez + 1); }); }); };
+      return al(yer(0), o).then(function (r) {
+        if (r.status !== 200 || !r.body) return r;
+        var i = 0, oku = r.body.getReader(), hep = new ReadableStream({
+          pull: function (c) { return oku.read().then(function adim(x) { if (!x.done) { c.enqueue(x.value); return; } if (++i >= n) { c.close(); return; } return iste(i, 0).then(function (q) { oku = q.body.getReader(); return oku.read().then(adim); }); }); },
+          cancel: function (e) { return oku.cancel(e); }
+        });
         var b = new Headers(r.headers); b.delete("Content-Encoding"); b.set("Content-Length", boy[ad]); b.set("Content-Type", /wasm/.test(ad) ? "application/wasm" : "application/octet-stream");
-        var y = new Response(r.body.pipeThrough(new DecompressionStream("gzip")), { status: 200, headers: b }); Object.defineProperty(y, "url", { value: r.url }); return y;
+        var y = new Response(hep.pipeThrough(new DecompressionStream("gzip")), { status: 200, headers: b }); Object.defineProperty(y, "url", { value: r.url }); return y;
       });
     };
   })();
   var s = document.createElement("script"); if (!window.DecompressionStream) { hata(Y("Tarayıcın eski kalmış. Telefonunu güncelleyip yeniden dene.", "Your browser is too old. Update your phone and try again.")); throw 0; }
-  s.src = "Build/Web.loader.js?v=1798127783";
+  s.src = "Build/Web.loader.js?v=1798164644";
   s.onerror = function () { hata(Y("Oyun indirilemedi. İnternet bağlantını kontrol edip sayfayı yenile.", "The game could not be downloaded. Check your internet connection and reload the page.")); };
   s.onload = function () {
     createUnityInstance(tuval, {
-      dataUrl: "Build/Web.data.gz?v=1798127783",
-      frameworkUrl: "Build/Web.framework.js?v=1798127783",
-      codeUrl: "Build/Web.wasm.gz?v=1798127783",
+      dataUrl: "Build/Web.data.gz?v=1798164644",
+      frameworkUrl: "Build/Web.framework.js?v=1798164644",
+      codeUrl: "Build/Web.wasm.gz?v=1798164644",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Usta Games",
       productName: "Döner Ustası!",

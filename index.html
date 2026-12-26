@@ -99,7 +99,7 @@
   })();
   // the files arrive still packed : unpack them on the way in, nothing is kept twice in memory
   (function () {
-    var boy = {"Web.data.gz": 98868221, "Web.wasm.gz": 34842641}, parca = {"Web.data.gz": 2, "Web.wasm.gz": 1}, al = window.fetch.bind(window);
+    var boy = {"Web.data.gz": 99749490, "Web.wasm.gz": 34898672}, parca = {"Web.data.gz": 2, "Web.wasm.gz": 1}, al = window.fetch.bind(window);
     window.fetch = function (u, o) {
       var a = String(u && u.url || u).split("?"), ad = a[0].split("/").pop(), n = parca[ad]; if (!n) return al(u, o);
       var yer = function (i) { return a[0] + "." + i + (a[1] ? "?" + a[1] : ""); };
@@ -117,13 +117,13 @@
     };
   })();
   var s = document.createElement("script"); if (!window.DecompressionStream) { hata(Y("Tarayıcın eski kalmış. Telefonunu güncelleyip yeniden dene.", "Your browser is too old. Update your phone and try again.")); throw 0; }
-  s.src = "Build/Web.loader.js?v=1798211384";
+  s.src = "Build/Web.loader.js?v=1798270659";
   s.onerror = function () { hata(Y("Oyun indirilemedi. İnternet bağlantını kontrol edip sayfayı yenile.", "The game could not be downloaded. Check your internet connection and reload the page.")); };
   s.onload = function () {
     createUnityInstance(tuval, {
-      dataUrl: "Build/Web.data.gz?v=1798211384",
-      frameworkUrl: "Build/Web.framework.js?v=1798211384",
-      codeUrl: "Build/Web.wasm.gz?v=1798211384",
+      dataUrl: "Build/Web.data.gz?v=1798270659",
+      frameworkUrl: "Build/Web.framework.js?v=1798270659",
+      codeUrl: "Build/Web.wasm.gz?v=1798270659",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Usta Games",
       productName: "Döner Ustası!",
